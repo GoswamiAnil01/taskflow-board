@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0b0e12;
+  --surface: #12171e;
+  --surface-elevated: #171d26;
+  --border: rgba(255, 255, 255, 0.09);
+  --fg: #f3f5f8;
+  --muted: #96a0b0;
+  --cyan: #22d3ee;
+  --amber: #eab354;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
