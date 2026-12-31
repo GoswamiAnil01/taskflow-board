@@ -34,6 +34,8 @@ export default function TaskFlowPage() {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<"board" | "calendar">("board");
   const [modalOpen, setModalOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState<"all" | TaskPriority>("all");
 
   // Calendar view month defaults to January 2027 to showcase seeded tasks
   const [monthCursor, setMonthCursor] = useState({ year: 2027, month: 0 });
@@ -102,6 +104,21 @@ export default function TaskFlowPage() {
     await removeTask(id, live);
   };
 
+  const filteredTasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return tasks.filter((t) => {
+      if (priorityFilter !== "all" && t.priority !== priorityFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        t.title.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.tag.toLowerCase().includes(q)
+      );
+    });
+  }, [tasks, searchQuery, priorityFilter]);
+
   const doneCount = tasks.filter((t) => t.status === "done").length;
 
   return (
@@ -157,6 +174,34 @@ export default function TaskFlowPage() {
         </div>
       </header>
 
+      {/* Search & Priority Filters */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search tasks by title, description, or tag..."
+          aria-label="Search tasks"
+          className="w-full sm:max-w-sm rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs text-white placeholder:text-[var(--muted)] focus:outline-none focus:border-[#22d3ee]"
+        />
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {(["all", "high", "medium", "low"] as const).map((level) => (
+            <button
+              key={level}
+              type="button"
+              onClick={() => setPriorityFilter(level)}
+              className={`rounded-lg border px-2.5 py-1 capitalize transition-colors ${
+                priorityFilter === level
+                  ? "border-[#22d3ee] bg-[#22d3ee]/15 text-[#22d3ee]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-white"
+              }`}
+            >
+              {level === "all" ? "All priorities" : level}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {loading ? (
         <div className="py-20 text-center text-sm text-[var(--muted)]">
           Loading tasks…
@@ -165,7 +210,7 @@ export default function TaskFlowPage() {
         /* Kanban Board View */
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map((col) => {
-            const colTasks = tasks.filter((t) => t.status === col.id);
+            const colTasks = filteredTasks.filter((t) => t.status === col.id);
             return (
               <section
                 key={col.id}
@@ -311,7 +356,7 @@ export default function TaskFlowPage() {
               if (!cell) {
                 return <div key={`empty-${idx}`} className="hidden sm:block" />;
               }
-              const dayTasks = tasks.filter((t) => t.due_date === cell.iso);
+              const dayTasks = filteredTasks.filter((t) => t.due_date === cell.iso);
               return (
                 <div
                   key={cell.iso}

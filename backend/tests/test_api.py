@@ -61,3 +61,18 @@ def test_seed_and_crud_lifecycle(tmp_path: Path) -> None:
     # 404 after delete
     missing = client.get(f"/api/tasks/{task_id}")
     assert missing.status_code == 404
+
+
+def test_validation_and_not_found_edges(tmp_path: Path) -> None:
+    client = make_client(tmp_path)
+
+    # Empty title fails Pydantic validation
+    bad = client.post(
+        "/api/tasks",
+        json={"title": "", "due_date": "2027-01-10"},
+    )
+    assert bad.status_code == 422
+
+    # Unknown ID returns 404 for patch and delete
+    assert client.patch("/api/tasks/nonexistent", json={"status": "done"}).status_code == 404
+    assert client.delete("/api/tasks/nonexistent").status_code == 404
